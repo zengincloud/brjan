@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { toast } from 'sonner'
+import { checkWorkEmail } from '@/lib/auth/email-policy'
 import { Zap, Phone, Mail, BarChart3, ArrowRight, CheckCircle2, ArrowBigUp, ArrowLeft, Loader2 } from 'lucide-react'
 
 const MIN_PASSWORD_LENGTH = 8
@@ -47,6 +48,12 @@ export default function SignupPage() {
 
     if (!email) {
       toast.error('Please enter your email address')
+      return
+    }
+
+    const emailCheck = checkWorkEmail(email)
+    if (!emailCheck.allowed) {
+      setEmailError(emailCheck.message)
       return
     }
 
@@ -189,6 +196,12 @@ export default function SignupPage() {
         toast.error('Invalid code. Please try again.')
         setOtp(['', '', '', '', '', ''])
         otpRefs.current[0]?.focus()
+        return
+      }
+      const enforce = await fetch('/api/auth/enforce-email', { method: 'POST' })
+      if (!enforce.ok) {
+        const body = await enforce.json().catch(() => ({}))
+        toast.error(body.error || 'This email address is not allowed.')
         return
       }
       toast.success('Email confirmed!')

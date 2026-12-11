@@ -1,5 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
+import { prisma } from '@/lib/prisma'
+import { checkWorkEmail } from '@/lib/auth/email-policy'
 
 /**
  * OAuth callback handler for Google and other OAuth providers.
@@ -16,6 +18,18 @@ export async function GET(request: Request) {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
 
     if (!error) {
+      // Work-email policy for NEW accounts (existing users are grandfathered)
+      const { data: { user } } = await supabase.auth.getUser()
+      if (user?.email) {
+        const existing = await prisma.user.findFirst({
+          where: { OR: [{ supabaseId: user.id }, { email: user.email }] },
+          select: { id: true },
+        })
+        if (!existing && !checkWorkEmail(user.email).allowed) {
+          await supabase.auth.signOut()
+          return NextResponse.redirect(`${origin}/login?error=work_email_required`)
+        }
+      }
       return NextResponse.redirect(`${origin}${redirect}`)
     }
   }

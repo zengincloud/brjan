@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, Suspense } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -21,6 +21,12 @@ function LoginContent() {
   const [googleLoading, setGoogleLoading] = useState(false)
 
   const supabase = createClient()
+
+  useEffect(() => {
+    if (searchParams.get('error') === 'work_email_required') {
+      toast.error('Please sign up with your work email. Personal email providers (Gmail, Outlook, Yahoo, etc.) are not supported.')
+    }
+  }, [searchParams])
 
   // Always use production URL for auth redirects
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://app.boilerroom.ai'

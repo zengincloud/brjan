@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { prisma } from '@/lib/prisma'
 import { redirect } from 'next/navigation'
 import type { User } from '@prisma/client'
+import { checkWorkEmail } from '@/lib/auth/email-policy'
 
 const SUPER_ADMIN_EMAILS = (process.env.SUPER_ADMIN_EMAILS || '')
   .split(',')
@@ -67,6 +68,11 @@ export async function getCurrentUser() {
         data: { supabaseId: supabaseUser.id },
       })
     } else {
+      // Backstop: never create an account for a personal/disposable email
+      if (!checkWorkEmail(email).allowed) {
+        return null
+      }
+
       // Auto-create an organization for every new user
       const org = await prisma.organization.create({
         data: {
